@@ -1,0 +1,45 @@
+name: Decode blueprints to JSON
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "books/**"
+      - "prints/**"
+      - "!books/**.json"
+      - "!prints/**.json"
+      - ".github/scripts/decode_blueprints.py"
+      - ".github/workflows/decode-blueprints.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: decode-blueprints
+  cancel-in-progress: false
+
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Decode blueprint strings
+        run: python .github/scripts/decode_blueprints.py books prints
+
+      - name: Commit JSON files
+        run: |
+          git add -A books prints
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Decode blueprints to JSON [skip ci]"
+          git push
