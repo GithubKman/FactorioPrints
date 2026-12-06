@@ -4,7 +4,8 @@
 Format (https://wiki.factorio.com/Blueprint_string_format):
   1 version byte (currently '0') + base64( zlib( JSON ) )
 
-For every non-JSON file in the given directories, writes "{name}.json" next to it.
+For every non-JSON file in the given directories that has no "{name}.json" next to
+it yet, writes one. Existing JSON files are left untouched.
 """
 import base64
 import json
@@ -28,6 +29,9 @@ def main(dirs: list[str]) -> int:
             if not src.is_file() or src.suffix == ".json" or src.name.startswith("."):
                 continue
             dst = src.with_suffix(".json")
+            if dst.exists():
+                print(f"{src}: already converted, skipping")
+                continue
             try:
                 data = decode(src.read_text(encoding="utf-8"))
             except Exception as e:  # noqa: BLE001
